@@ -22,6 +22,7 @@ export default function LoginPage() {
   const [error, setError] = useState("");
   const [info, setInfo] = useState("");
   const [busy, setBusy] = useState(false);
+  const [forgot, setForgot] = useState(false);
 
   useEffect(() => {
     if (status === "ready") router.replace("/");
@@ -36,6 +37,52 @@ export default function LoginPage() {
         <Button asChild className="mt-5 w-full">
           <Link href="/">Open dashboard</Link>
         </Button>
+      </Shell>
+    );
+
+  async function sendReset(e: React.FormEvent) {
+    e.preventDefault();
+    if (busy) return;
+    setError("");
+    setInfo("");
+    if (!/^\S+@\S+\.\S+$/.test(email)) return setError("Enter a valid email address.");
+    setBusy(true);
+    try {
+      const { error } = await getSupabase()!.auth.resetPasswordForEmail(email, {
+        redirectTo: `${window.location.origin}/reset-password`,
+      });
+      if (error) throw error;
+      setInfo("If an account exists for this email, a reset link is on its way. Check your inbox and spam folder.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (forgot)
+    return (
+      <Shell>
+        <h2 className="text-base font-semibold text-slate-900">Reset your password</h2>
+        <p className="mt-1 text-sm text-slate-500">Enter your account email and we&apos;ll send you a link to set a new password.</p>
+        <form onSubmit={sendReset} className="mt-5 space-y-4" noValidate>
+          <div>
+            <Label htmlFor="email">Email</Label>
+            <Input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" />
+          </div>
+          <FieldError>{error}</FieldError>
+          {info && <p className="rounded-lg bg-blue-50 px-3 py-2 text-sm text-blue-800">{info}</p>}
+          <Button type="submit" className="w-full" loading={busy}>
+            Send reset link
+          </Button>
+        </form>
+        <button
+          type="button"
+          className="mt-4 w-full text-center text-sm text-slate-500 hover:text-slate-900"
+          onClick={() => (setForgot(false), setError(""), setInfo(""))}
+        >
+          Back to sign in
+        </button>
       </Shell>
     );
 
@@ -97,7 +144,18 @@ export default function LoginPage() {
           <Input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" />
         </div>
         <div>
-          <Label htmlFor="password">Password</Label>
+          <div className="flex items-center justify-between">
+            <Label htmlFor="password">Password</Label>
+            {tab === "signin" && (
+              <button
+                type="button"
+                className="mb-1.5 text-xs font-medium text-slate-500 hover:text-slate-900"
+                onClick={() => (setForgot(true), setError(""), setInfo(""))}
+              >
+                Forgot password?
+              </button>
+            )}
+          </div>
           <Input
             id="password"
             type="password"
